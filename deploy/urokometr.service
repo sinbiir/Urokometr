@@ -1,0 +1,37 @@
+[Unit]
+Description=Urokometr Telegram assistant, scheduler and web server
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=urokometr
+Group=urokometr
+WorkingDirectory=/opt/urokometr/app
+EnvironmentFile=/etc/urokometr/urokometr.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=HF_HOME=/var/cache/urokometr/huggingface
+Environment=HF_HUB_OFFLINE=1
+Environment=OMP_NUM_THREADS=1
+Environment=OPENBLAS_NUM_THREADS=1
+StateDirectory=urokometr
+StateDirectoryMode=0700
+CacheDirectory=urokometr
+CacheDirectoryMode=0700
+UMask=0077
+ExecStartPre=/opt/urokometr/venv/bin/python deploy/check_config.py
+ExecStart=/opt/urokometr/venv/bin/python -m assistant
+Restart=always
+RestartSec=10
+TimeoutStopSec=150
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+MemoryAccounting=true
+
+[Install]
+WantedBy=multi-user.target

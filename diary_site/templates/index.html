@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Расписание {{ current }} — Электронный дневник{% endblock %}
+{% block content %}
+<div class="bar">
+  {% for name in classes %}
+    <a class="chip {{ 'on' if name == current }}" href="{{ root }}/?class_name={{ name }}&week={{ week }}">{{ name }}</a>
+  {% endfor %}
+  <span class="spacer"></span>
+  <a class="chip" href="{{ root }}/?class_name={{ current }}&week={{ week - 1 }}">← неделя</a>
+  <span class="chip {{ 'on' if week == 0 }}">{{ monday.strftime('%d.%m') }} – {{ friday.strftime('%d.%m') }}</span>
+  <a class="chip" href="{{ root }}/?class_name={{ current }}&week={{ week + 1 }}">неделя →</a>
+</div>
+
+<div class="week">
+  {% for day in days %}
+  <section class="day {{ 'today' if day.is_today }}">
+    <h2>{{ day.title }} <span>{{ day.date.strftime('%d.%m') }}</span></h2>
+    {% for lesson in day.lessons %}
+    <div class="lesson">
+      <div class="top"><span class="n">{{ lesson.number }}</span><span class="subj">{{ lesson.subject }}</span></div>
+      <div class="meta">{{ lesson.start }}–{{ lesson.end }}{% if lesson.room %} · каб. {{ lesson.room }}{% endif %}</div>
+      {% if lesson.homework %}
+      <div class="hw"><small>Домашнее задание к уроку</small>{{ lesson.homework.text }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

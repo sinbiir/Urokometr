@@ -1,0 +1,12 @@
+# DNS: urokometr.fun A 89.22.228.222. Caddy автоматически выдаёт и обновляет HTTPS.
+urokometr.fun {
+	encode zstd gzip
+
+	# JSON API демо-дневника не имеет собственной авторизации.
+	# Бот обращается к нему напрямую через 127.0.0.1, наружу его не публикуем.
+	@internalDiary path /diary/api /diary/api/* /diary/openapi.json /diary/docs /diary/redoc
+	respond @internalDiary 403
+
+	reverse_proxy 127.0.0.1:8080
+	# Access log намеренно не включён: callback содержит одноразовые OAuth-коды.
+}

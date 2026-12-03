@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Кабинет учителя — Электронный дневник{% endblock %}
+{% block content %}
+<div class="bar">
+  {% for name in classes %}
+    <a class="chip {{ 'on' if name == current }}" href="{{ root }}/teacher?class_name={{ name }}">{{ name }}</a>
+  {% endfor %}
+</div>
+
+{% if saved == 1 %}<div class="ok">Задание сохранено. Бот увидит его при следующем запросе.</div>{% endif %}
+{% if saved == 2 %}<div class="ok">Оценка поставлена. Родители получат уведомление от бота в течение минуты.</div>{% endif %}
+
+<form class="card" method="post" action="{{ root }}/teacher">
+  <strong>Задать домашнее задание — {{ current }}</strong>
+  <input type="hidden" name="class_name" value="{{ current }}">
+  <label for="subject">Предмет</label>
+  <select id="subject" name="subject" required>
+    {% for subject in subjects %}<option>{{ subject }}</option>{% endfor %}
+  </select>
+  <label for="due_date">К какому уроку (дата)</label>
+  <input id="due_date" type="date" name="due_date" value="{{ tomorrow.isoformat() }}" required>
+  <label for="text">Задание</label>
+  <textarea id="text" name="text" required maxlength="1000" placeholder="Например: № 301, 302; повторить правило"></textarea>
+  <button type="submit">Сохранить</button>
+</form>
+
+<h3>Поставить оценку — {{ current }}</h3>
+{% if students %}
+<form class="card" method="post" action="{{ root }}/teacher/grade">
+  <label for="student_id">Ученик</label>
+  <select id="student_id" name="student_id" required>
+    {% for student in students %}<option value="{{ student.id }}">{{ student.name }}</option>{% endfor %}
+  </select>
+  <label for="grade_subject">Предмет</label>
+  <select id="grade_subject" name="subject" required>
+    {% for subject in subjects %}<option>{{ subject }}</option>{% endfor %}
+  </select>
+  <label for="value">Оценка</label>
+  <select id="value" name="value" required>
+    <option>5</option><option selected>4</option><option>3</option><option>2</option>
+  </select>
+  <label for="kind">За что</label>
+  <select id="kind" name="kind" required>
+    {% for kind in kinds %}<option>{{ kind }}</option>{% endfor %}
+  </select>
+  <label for="grade_date">Дата</label>
+  <input id="grade_date" type="date" name="date" value="{{ today.isoformat() }}" required>
+  <label for="comment">Комментарий (необязательно)</label>
+  <input id="comment" type="text" name="comment" maxlength="300">
+  <button type="submit">Поставить оценку</button>
+</form>
+{% else %}
+<p class="card">В этом классе пока нет учеников. Ученик появляется здесь в течение минуты после того,
+как ребёнок в боте указал этот класс.</p>
+{% endif %}
+
+{% if grades %}
+<h3>Оценки класса за две недели</h3>
+<table>
+  <tr><th>Дата</th><th>Ученик</th><th>Предмет</th><th>Оценка</th><th>За что</th></tr>
+  {% for grade in grades %}
+  <tr>
+    <td class="date">{{ grade.date[8:] }}.{{ grade.date[5:7] }}</td>
+    <td>{{ grade.name }}</td>
+    <td>{{ grade.subject }}</td>
+    <td><strong>{{ grade.value }}</strong></td>
+    <td>{{ grade.kind }}{% if grade.comment %} — {{ grade.comment }}{% endif %}{% if grade.by_teacher %} <small>· учитель</small>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<h3>Задания на ближайшие две недели</h3>
+<table>
+  <tr><th>Дата</th><th>Предмет</th><th>Задание</th></tr>
+  {% for entry in entries %}
+  <tr>
+    <td class="date">{{ entry.due_date[8:] }}.{{ entry.due_date[5:7] }}</td>
+    <td>{{ entry.subject }}</td>
+    <td>{{ entry.text }}{% if entry.by_teacher %} <small>· изменено учителем</small>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

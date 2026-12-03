@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-school-assistant"
+version = "0.1.0"
+description = "Семейный AI-ассистент для школьников и родителей в Telegram"
+requires-python = ">=3.11"
+dependencies = [
+    "aiogram>=3.13,<4",
+    "openai>=1.50",
+    "SQLAlchemy[asyncio]>=2.0",
+    "aiosqlite>=0.20",
+    "pydantic-settings>=2.3",
+    "httpx>=0.27",
+    "fastapi>=0.110",
+    "uvicorn>=0.30",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.9",
+    "cryptography>=42",
+    "tzdata",
+]
+
+[project.optional-dependencies]
+stt = ["faster-whisper>=1.0", "av>=11", "numpy"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[tool.setuptools.packages.find]
+include = ["assistant*", "diary_site*"]
+
+[tool.setuptools.package-data]
+diary_site = ["templates/*.html"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["F", "I", "E9"]
