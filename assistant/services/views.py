@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -140,6 +141,13 @@ async def shopping_text(session: AsyncSession, user: User) -> tuple[str, Buttons
     return text + "\n\nНажми на пункт, когда он куплен.", buttons
 
 
+def _homework_item(subject: str, text: str) -> str:
+    """Одно домашнее задание: если в тексте несколько пунктов («1) … 2) …»), каждый идёт с новой строки."""
+    text = re.sub(r"\s+(?=\d{1,2}[.)]\s)", "\n", text.strip())
+    first, *rest = text.split("\n")
+    return "\n".join([f"• {subject}: {first}"] + [f"   {line}" for line in rest])
+
+
 async def homework_text(session: AsyncSession, deps: Deps, user: User) -> str:
     kids = [user] if user.is_child else await users.children(session, user.family_id)
     if not kids:
@@ -155,11 +163,14 @@ async def homework_text(session: AsyncSession, deps: Deps, user: User) -> str:
         except DiaryError as exc:
             blocks.append(f"{title}\n{exc}")
             continue
-        lines = [title]
+        if not entries:
+            blocks.append(f"{title}\nНа ближайшие дни ничего не задано.")
+            continue
+        days = []
         for due in sorted({e["due_date"] for e in entries}):
-            lines.append(f"К {fmt_date(dt.date.fromisoformat(due))}:")
-            lines += [f"• {e['subject']}: {e['text']}" for e in entries if e["due_date"] == due]
-        blocks.append("\n".join(lines) if len(lines) > 1 else f"{title}\nНа ближайшие дни ничего не задано.")
+            items = [_homework_item(e["subject"], e["text"]) for e in entries if e["due_date"] == due]
+            days.append(f"К {fmt_date(dt.date.fromisoformat(due))}:\n" + "\n\n".join(items))
+        blocks.append(title + "\n\n" + "\n\n".join(days))
     if user.is_child:
         blocks.append("Если тема непонятна — напиши, например: «объясни обыкновенные дроби». Объясню и задам контрольные вопросы.")
     return "\n\n".join(blocks)
